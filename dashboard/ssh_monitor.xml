@@ -1,0 +1,58 @@
+<dashboard version="1.1" theme="dark">
+  <label>SSH Brute Force Monitor</label>
+  <description>Detects SSH brute force attacks</description>
+  <row>
+    <panel>
+      <title>Top attacking IPs</title>
+      <chart>
+        <title>Top Attacking IPs</title>
+        <search>
+          <query>index=ssh_logs "Failed password"
+| rex "from (?P&lt;src_ip&gt;\d+\.\d+\.\d+\.\d+)"
+| stats count as attempts by src_ip
+| sort - attempts</query>
+          <earliest>0</earliest>
+          <sampleRatio>1</sampleRatio>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <chart>
+        <title>Attacks Over Time</title>
+        <search>
+          <query>index=ssh_logs "Failed password"
+| rex "from (?P&lt;src_ip&gt;\d+\.\d+\.\d+\.\d+)"
+| bucket _time span=5m
+| stats count as attempts by _time
+| sort _time</query>
+          <earliest>0</earliest>
+          <latest></latest>
+        </search>
+        <option name="charting.chart">line</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+  <row>
+    <panel>
+      <chart>
+        <title>Compromised Accounts</title>
+        <search>
+          <query>index=ssh_logs
+| rex "(?P&lt;status&gt;Failed|Accepted) password for (?P&lt;user&gt;\S+) from (?P&lt;src_ip&gt;\S+)"
+| stats count(eval(status="Failed")) as fails, count(eval(status="Accepted")) as success by src_ip
+| where fails &gt; 5 AND success &gt; 0
+| table src_ip, fails, success</query>
+          <earliest>0</earliest>
+          <latest></latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.drilldown">none</option>
+      </chart>
+    </panel>
+  </row>
+</dashboard>
